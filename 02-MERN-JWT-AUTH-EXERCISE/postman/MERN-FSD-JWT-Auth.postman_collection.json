@@ -1,0 +1,403 @@
+{
+  "info": {
+    "_postman_id": "2c9d7e10-8a4f-4a12-9e5d-02a1b2c3d4e5",
+    "name": "MERN-FSD JWT Auth",
+    "description": "Postman collection covering all endpoints and test scenarios for 02-MERN-JWT-AUTH-EXERCISE.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000", "type": "string" },
+    { "key": "userId", "value": "", "type": "string" },
+    { "key": "otherUserId", "value": "", "type": "string" },
+    { "key": "adminEmail", "value": "admin@example.com", "type": "string" },
+    { "key": "adminPassword", "value": "Admin@12345", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "01 - Health Check",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "02 - Register Valid User",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('201 Created, USER, no password, no Set-Cookie', () => {",
+            "  pm.response.to.have.status(201);",
+            "  const json = pm.response.json();",
+            "  pm.expect(json.data.role).to.eql('USER');",
+            "  pm.expect(json.data).to.not.have.property('password');",
+            "  pm.expect(pm.response.headers.has('Set-Cookie')).to.eql(false);",
+            "  pm.collectionVariables.set('userId', json.data._id);",
+            "});"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Arun Kumar\",\n  \"email\": \"arun@example.com\",\n  \"password\": \"Secure@123\",\n  \"age\": 24\n}" },
+        "url": "{{baseUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "03 - Register With Role ADMIN (Ignored -> USER)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('201 Created and role forced to USER', () => {",
+            "  pm.response.to.have.status(201);",
+            "  const json = pm.response.json();",
+            "  pm.expect(json.data.role).to.eql('USER');",
+            "  pm.collectionVariables.set('otherUserId', json.data._id);",
+            "});"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Bala Devi\",\n  \"email\": \"bala@example.com\",\n  \"password\": \"Secure@123\",\n  \"age\": 26,\n  \"role\": \"ADMIN\"\n}" },
+        "url": "{{baseUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "04 - Register Invalid Email",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Validation failed', () => pm.response.to.have.status(400));"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Bad Email\",\n  \"email\": \"arun@\",\n  \"password\": \"Secure@123\",\n  \"age\": 24\n}" },
+        "url": "{{baseUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "05 - Register Weak Password (Short)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Validation failed', () => pm.response.to.have.status(400));"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Weak\",\n  \"email\": \"weak1@example.com\",\n  \"password\": \"Ab@1\",\n  \"age\": 24\n}" },
+        "url": "{{baseUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "05b - Register Weak Password (No Uppercase)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Validation failed', () => pm.response.to.have.status(400));"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Weak\",\n  \"email\": \"weak2@example.com\",\n  \"password\": \"secure@123\",\n  \"age\": 24\n}" },
+        "url": "{{baseUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "05c - Register Weak Password (No Lowercase)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Validation failed', () => pm.response.to.have.status(400));"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Weak\",\n  \"email\": \"weak3@example.com\",\n  \"password\": \"SECURE@123\",\n  \"age\": 24\n}" },
+        "url": "{{baseUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "05d - Register Weak Password (No Special)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Validation failed', () => pm.response.to.have.status(400));"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Weak\",\n  \"email\": \"weak4@example.com\",\n  \"password\": \"Secure1234\",\n  \"age\": 24\n}" },
+        "url": "{{baseUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "06 - Register Age 17",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Validation failed', () => pm.response.to.have.status(400));"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Underage\",\n  \"email\": \"young@example.com\",\n  \"password\": \"Secure@123\",\n  \"age\": 17\n}" },
+        "url": "{{baseUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "07 - Register Duplicate Email",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('409 Email already exists', () => pm.response.to.have.status(409));"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Arun Dup\",\n  \"email\": \"arun@example.com\",\n  \"password\": \"Secure@123\",\n  \"age\": 24\n}" },
+        "url": "{{baseUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "08 - Login Without Password",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Email and password are required', () => pm.response.to.have.status(400));"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"arun@example.com\"\n}" },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "09 - Login Unknown Email",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 User not found with this email', () => pm.response.to.have.status(404));"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"nobody@example.com\",\n  \"password\": \"Secure@123\"\n}" },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "10 - Login Wrong Password",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Incorrect password', () => pm.response.to.have.status(401));"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"arun@example.com\",\n  \"password\": \"Wrong@123\"\n}" },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "11 & 12 - Login Valid USER (Cookie Set, No Token/Password in Body)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('200 OK, no token or password in body', () => {",
+            "  pm.response.to.have.status(200);",
+            "  const json = pm.response.json();",
+            "  pm.expect(json).to.not.have.property('token');",
+            "  pm.expect(json.data).to.not.have.property('password');",
+            "});"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"arun@example.com\",\n  \"password\": \"Secure@123\"\n}" },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "13 - Get Current User With Cookie",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
+    },
+    {
+      "name": "17 - USER Gets All Users (403)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Access denied: ADMIN role required', () => pm.response.to.have.status(403));"] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/users" }
+    },
+    {
+      "name": "18 - USER Gets Own Profile (200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/users/{{userId}}" }
+    },
+    {
+      "name": "19 - USER Gets Another User Profile (403)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Access denied: you can only access your own profile', () => pm.response.to.have.status(403));"] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/users/{{otherUserId}}" }
+    },
+    {
+      "name": "20 - USER Updates Own Age (200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"age\": 25\n}" },
+        "url": "{{baseUrl}}/api/users/{{userId}}"
+      }
+    },
+    {
+      "name": "21 - USER Sends Role in PATCH (403)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Only ADMIN can change a role', () => pm.response.to.have.status(403));"] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"role\": \"ADMIN\"\n}" },
+        "url": "{{baseUrl}}/api/users/{{userId}}"
+      }
+    },
+    {
+      "name": "22 - USER Updates Another User (403)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Access denied', () => pm.response.to.have.status(403));"] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"age\": 28\n}" },
+        "url": "{{baseUrl}}/api/users/{{otherUserId}}"
+      }
+    },
+    {
+      "name": "23 - USER Deletes Own Account (403)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Access denied: ADMIN role required', () => pm.response.to.have.status(403));"] } }],
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/api/users/{{userId}}" }
+    },
+    {
+      "name": "37a - Logout USER",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 Logged out successfully', () => pm.response.to.have.status(200));"] } }],
+      "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/logout" }
+    },
+    {
+      "name": "14 & 37b - Get Current User Without Cookie (401)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Not authorized, please login', () => pm.response.to.have.status(401));"] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
+    },
+    {
+      "name": "39 - Logout Without Logging In (401)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Not authorized, please login', () => pm.response.to.have.status(401));"] } }],
+      "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/logout" }
+    },
+    {
+      "name": "15 - Tampered Cookie Value (401 Invalid token)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Invalid token', () => pm.response.to.have.status(401));"] } }],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Cookie", "value": "token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.invalid.sig" }],
+        "url": "{{baseUrl}}/api/auth/me"
+      }
+    },
+    {
+      "name": "24 - Login As ADMIN (after running scripts/createAdmin.js)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('200 OK and role is ADMIN', () => {",
+            "  pm.response.to.have.status(200);",
+            "  pm.expect(pm.response.json().data.role).to.eql('ADMIN');",
+            "});"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}" },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "25 - ADMIN Gets All Users (200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/users" }
+    },
+    {
+      "name": "26 - ADMIN Gets Any User (200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/users/{{otherUserId}}" }
+    },
+    {
+      "name": "27a - ADMIN Changes User Role to ADMIN (200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"role\": \"ADMIN\"\n}" },
+        "url": "{{baseUrl}}/api/users/{{otherUserId}}"
+      }
+    },
+    {
+      "name": "27b - ADMIN Changes User Role Back to USER (200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"role\": \"USER\"\n}" },
+        "url": "{{baseUrl}}/api/users/{{otherUserId}}"
+      }
+    },
+    {
+      "name": "28 - ADMIN Updates Age to 15 (400)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Validation failed', () => pm.response.to.have.status(400));"] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"age\": 15\n}" },
+        "url": "{{baseUrl}}/api/users/{{otherUserId}}"
+      }
+    },
+    {
+      "name": "29 - ADMIN Updates Email to Existing One (409)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('409 Email already exists', () => pm.response.to.have.status(409));"] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"arun@example.com\"\n}" },
+        "url": "{{baseUrl}}/api/users/{{otherUserId}}"
+      }
+    },
+    {
+      "name": "30 - ADMIN Sends Empty Body (400)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 No fields provided to update', () => pm.response.to.have.status(400));"] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{}" },
+        "url": "{{baseUrl}}/api/users/{{otherUserId}}"
+      }
+    },
+    {
+      "name": "31 - ADMIN Updates Password (Weak -> 400)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Validation failed', () => pm.response.to.have.status(400));"] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"password\": \"weak\"\n}" },
+        "url": "{{baseUrl}}/api/users/{{otherUserId}}"
+      }
+    },
+    {
+      "name": "32 - ADMIN Updates Password (Valid -> 200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"password\": \"Updated@999\"\n}" },
+        "url": "{{baseUrl}}/api/users/{{otherUserId}}"
+      }
+    },
+    {
+      "name": "33 - Malformed ID 123 (400)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Invalid user id', () => pm.response.to.have.status(400));"] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/users/123" }
+    },
+    {
+      "name": "34 - Valid ID Not in DB (404)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 User not found', () => pm.response.to.have.status(404));"] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/users/665f1c2e8a1b2c3d4e5f6a7b" }
+    },
+    {
+      "name": "35 - ADMIN Deletes a USER (200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/api/users/{{userId}}" }
+    },
+    {
+      "name": "40a - POST /api/users (404 Route not found)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 Route not found', () => pm.response.to.have.status(404));"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{}" },
+        "url": "{{baseUrl}}/api/users"
+      }
+    },
+    {
+      "name": "40b - Unknown Route GET /api/abc (404 Route not found)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 Route not found', () => pm.response.to.have.status(404));"] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/abc" }
+    }
+  ]
+}
