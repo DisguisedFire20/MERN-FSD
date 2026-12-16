@@ -1,0 +1,195 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background-color: #f4f6f9;
+  color: #263445;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+a {
+  color: #1e5aa8;
+  text-decoration: none;
+}
+
+button {
+  cursor: pointer;
+}
+
+.auth-container {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 430px;
+  background: #ffffff;
+  padding: 32px;
+  border: 1px solid #dce2e9;
+  border-radius: 6px;
+}
+
+.auth-card h1 {
+  margin-bottom: 8px;
+  color: #1e3a5f;
+}
+
+.auth-card > p {
+  margin-bottom: 24px;
+  color: #667085;
+}
+
+.form-group {
+  margin-bottom: 18px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 7px;
+  font-weight: 600;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #cbd2dc;
+  border-radius: 4px;
+}
+
+.form-group input:focus {
+  outline: 2px solid #1e5aa8;
+  outline-offset: 1px;
+}
+
+.auth-card button {
+  width: 100%;
+  padding: 12px;
+  background: #1e3a5f;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.auth-card button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.field-error,
+.error-message {
+  color: #c62828;
+}
+
+.field-error {
+  display: block;
+  margin-top: 5px;
+}
+
+.error-message {
+  margin-bottom: 15px;
+}
+
+.error-list {
+  margin: 10px 0 18px 20px;
+  color: #c62828;
+}
+
+.auth-footer {
+  margin-top: 20px;
+  text-align: center;
+}
+.success-message {
+  color: #187a43;
+  background: #eaf6ee;
+  border: 1px solid #b8dfc5;
+  padding: 10px;
+  margin-bottom: 15px;
+  border-radius: 4px;
+}
+.success-message {
+  color: #187a3d;
+  background: #eaf6ee;
+  padding: 10px;
+  margin-bottom: 15px;
+  border-radius: 4px;
+}
+.dashboard-container {
+  min-height: 100vh;
+  padding: 40px 20px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.dashboard-card {
+  width: 100%;
+  max-width: 600px;
+  background: #ffffff;
+  padding: 32px;
+  border: 1px solid #dce2e9;
+  border-radius: 6px;
+}
+
+.dashboard-card h1 {
+  color: #1e3a5f;
+  margin-bottom: 10px;
+}
+
+.dashboard-welcome {
+  color: #667085;
+  margin-bottom: 25px;
+}
+
+.profile-details {
+  border: 1px solid #dce2e9;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.profile-details h2 {
+  font-size: 18px;
+  margin-bottom: 15px;
+  color: #1e3a5f;
+}
+
+.profile-details p {
+  margin-bottom: 12px;
+}
+
+.dashboard-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.dashboard-actions button {
+  flex: 1;
+  padding: 12px;
+  background: #1e3a5f;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.dashboard-actions .logout-button {
+  background: #b42318;
+}
+
+.dashboard-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
