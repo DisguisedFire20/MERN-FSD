@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from "react-router";
 import { useAuth } from "../context/AuthContext";
 
 const ProtectedRoute = () => {
-  const { status } = useAuth();
+  const { status, sessionExpiredMessage } = useAuth();
   const location = useLocation();
 
   if (status === "loading") {
@@ -15,7 +15,12 @@ const ProtectedRoute = () => {
       <Navigate
         to="/login"
         replace
-        state={{ from: location }}
+        state={{
+          from: location,
+          ...(sessionExpiredMessage
+            ? { message: sessionExpiredMessage }
+            : {}),
+        }}
       />
     );
   }

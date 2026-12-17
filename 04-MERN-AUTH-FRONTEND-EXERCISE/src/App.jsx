@@ -9,6 +9,7 @@ import PublicOnlyRoute from "./components/PublicOnlyRoute";
 import RegisterPage from "./pages/RegisterPage";
 import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
+import RequestsPage from "./pages/RequestsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 const HomeRedirect = () => {
@@ -39,6 +40,7 @@ function App() {
       {/* Authenticated-only pages */}
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/requests" element={<RequestsPage />} />
       </Route>
 
       {/* Unknown URLs */}

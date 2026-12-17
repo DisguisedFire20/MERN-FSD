@@ -6,7 +6,9 @@ export const registerUser = async (userData) => {
 };
 
 export const loginUser = async (credentials) => {
-  return await axiosClient.post("/auth/login", credentials);
+  return await axiosClient.post("/auth/login", credentials, {
+    skipAuthRedirect: true,
+  });
 };
 
 export const getCurrentUser = async ({ silent = false } = {}) => {
