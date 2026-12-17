@@ -7,7 +7,7 @@ const getUserId = (req) => {
 };
 
 // CREATE A NEW LOAN REQUEST
-const createRequest = async (req, res) => {
+const createRequest = async (req, res, next) => {
   try {
     const userId = getUserId(req);
 
@@ -22,15 +22,12 @@ const createRequest = async (req, res) => {
       request,
     });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message,
-    });
+    next(error);
   }
 };
 
 // GET ALL REQUESTS OF LOGGED-IN USER
-const getMyRequests = async (req, res) => {
+const getMyRequests = async (req, res, next) => {
   try {
     const userId = getUserId(req);
 
@@ -42,15 +39,12 @@ const getMyRequests = async (req, res) => {
       requests,
     });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message,
-    });
+    next(error);
   }
 };
 
 // GET ALL REQUESTS (ADMIN ONLY)
-const getAllRequests = async (req, res) => {
+const getAllRequests = async (req, res, next) => {
   try {
     const requests = await requestService.getAllRequests();
 
@@ -60,16 +54,13 @@ const getAllRequests = async (req, res) => {
       requests,
     });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message,
-    });
+    next(error);
   }
 };
 
 // GET A SINGLE REQUEST
 // Owner or ADMIN can view it
-const getRequestById = async (req, res) => {
+const getRequestById = async (req, res, next) => {
   try {
     const request = await requestService.getRequestById(
       req.params.id
@@ -97,15 +88,12 @@ const getRequestById = async (req, res) => {
       request,
     });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message,
-    });
+    next(error);
   }
 };
 
 // UPDATE A PENDING REQUEST
-const updateRequest = async (req, res) => {
+const updateRequest = async (req, res, next) => {
   try {
     const userId = getUserId(req);
 
@@ -121,15 +109,12 @@ const updateRequest = async (req, res) => {
       request,
     });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message,
-    });
+    next(error);
   }
 };
 
 // CANCEL A PENDING REQUEST
-const cancelRequest = async (req, res) => {
+const cancelRequest = async (req, res, next) => {
   try {
     const userId = getUserId(req);
 
@@ -144,37 +129,28 @@ const cancelRequest = async (req, res) => {
       request,
     });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message,
-    });
+    next(error);
   }
 };
 
 // APPROVE OR REJECT A REQUEST (ADMIN ONLY)
-const updateRequestStatus = async (req, res) => {
+const updateRequestStatus = async (req, res, next) => {
   try {
     const adminId = getUserId(req);
-
-    const { status, remarks } = req.body;
 
     const request = await requestService.updateRequestStatus(
       req.params.id,
       adminId,
-      status,
-      remarks
+      req.body
     );
 
     return res.status(200).json({
       success: true,
-      message: `Loan request ${status.toLowerCase()} successfully`,
+      message: `Loan request ${request.status.toLowerCase()} successfully`,
       request,
     });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message,
-    });
+    next(error);
   }
 };
 

@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { Link } from "react-router";
 import { useAuth } from "../context/AuthContext";
 
 const DashboardPage = () => {
@@ -76,6 +77,10 @@ const DashboardPage = () => {
         )}
 
         <div className="dashboard-actions">
+          <Link className="dashboard-link-button" to="/requests">
+            {role === "ADMIN" ? "Review Requests" : "My Loan Requests"}
+          </Link>
+
           <button
             type="button"
             onClick={handleReloadProfile}

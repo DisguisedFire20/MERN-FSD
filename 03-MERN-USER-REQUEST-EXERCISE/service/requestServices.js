@@ -1,8 +1,99 @@
 
 const Request = require("../model/Request");
 
+const editableFields = [
+  "loanType",
+  "amount",
+  "tenureMonths",
+  "purpose",
+];
+const loanTypes = ["HOME", "PERSONAL", "EDUCATION", "VEHICLE"];
+
+const createHttpError = (message, statusCode = 400) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+};
+
+const validateRequestBody = (body, { partial = false } = {}) => {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw createHttpError("Request body must be an object");
+  }
+
+  const fields = Object.keys(body);
+  const unsupportedField = fields.find(
+    (field) => !editableFields.includes(field)
+  );
+
+  if (unsupportedField) {
+    throw createHttpError(`Field '${unsupportedField}' cannot be changed`);
+  }
+
+  if (partial && fields.length === 0) {
+    throw createHttpError("At least one request field is required");
+  }
+
+  if (!partial) {
+    const missingField = editableFields.find(
+      (field) => body[field] === undefined || body[field] === null
+    );
+
+    if (missingField) {
+      throw createHttpError(`${missingField} is required`);
+    }
+  }
+
+  if (
+    body.loanType !== undefined &&
+    !loanTypes.includes(body.loanType)
+  ) {
+    throw createHttpError("Invalid loan type");
+  }
+
+  if (
+    body.amount !== undefined &&
+    (typeof body.amount !== "number" ||
+      !Number.isFinite(body.amount) ||
+      body.amount < 10000 ||
+      body.amount > 10000000)
+  ) {
+    throw createHttpError("Loan amount must be between 10000 and 10000000");
+  }
+
+  if (
+    body.tenureMonths !== undefined &&
+    (typeof body.tenureMonths !== "number" ||
+      !Number.isInteger(body.tenureMonths) ||
+      body.tenureMonths < 6 ||
+      body.tenureMonths > 360)
+  ) {
+    throw createHttpError("Loan tenure must be a whole number between 6 and 360 months");
+  }
+
+  if (body.purpose !== undefined) {
+    if (typeof body.purpose !== "string") {
+      throw createHttpError("Loan purpose must be a string");
+    }
+
+    const purpose = body.purpose.trim();
+    if (purpose.length < 10 || purpose.length > 200) {
+      throw createHttpError("Loan purpose must contain 10 to 200 characters");
+    }
+  }
+};
+
+const validateRequestId = (requestId) => {
+  if (
+    typeof requestId !== "string" ||
+    !/^[a-f\d]{24}$/i.test(requestId)
+  ) {
+    throw createHttpError("Invalid request id");
+  }
+};
+
 // CREATE A NEW LOAN REQUEST
 const createRequest = async (userId, requestData) => {
+  validateRequestBody(requestData);
   const { loanType, amount, tenureMonths, purpose } = requestData;
 
   const request = await Request.create({
@@ -37,6 +128,7 @@ const getAllRequests = async () => {
 
 // GET A SINGLE REQUEST
 const getRequestById = async (requestId) => {
+  validateRequestId(requestId);
   const request = await Request.findById(requestId)
     .populate("user", "name email")
     .populate("reviewedBy", "name email");
@@ -52,6 +144,7 @@ const getRequestById = async (requestId) => {
 
 // GET REQUEST BELONGING TO A PARTICULAR USER
 const getUserRequest = async (requestId, userId) => {
+  validateRequestId(requestId);
   const request = await Request.findOne({
     _id: requestId,
     user: userId,
@@ -80,18 +173,14 @@ const checkPendingStatus = (request) => {
 
 // UPDATE A PENDING REQUEST
 const updateRequest = async (requestId, userId, updateData) => {
+  validateRequestId(requestId);
+  validateRequestBody(updateData, { partial: true });
+
   const request = await getUserRequest(requestId, userId);
 
   checkPendingStatus(request);
 
-  const allowedFields = [
-    "loanType",
-    "amount",
-    "tenureMonths",
-    "purpose",
-  ];
-
-  allowedFields.forEach((field) => {
+  editableFields.forEach((field) => {
     if (updateData[field] !== undefined) {
       request[field] = updateData[field];
     }
@@ -116,12 +205,33 @@ const cancelRequest = async (requestId, userId) => {
 };
 
 // APPROVE OR REJECT A REQUEST (ADMIN)
-const updateRequestStatus = async (
-  requestId,
-  adminId,
-  status,
-  remarks
-) => {
+const updateRequestStatus = async (requestId, adminId, updateData) => {
+  validateRequestId(requestId);
+
+  if (!updateData || typeof updateData !== "object" || Array.isArray(updateData)) {
+    throw createHttpError("Request body must be an object");
+  }
+
+  const { status, remarks } = updateData;
+  const unsupportedField = Object.keys(updateData).find(
+    (field) => !["status", "remarks"].includes(field)
+  );
+  if (unsupportedField) {
+    throw createHttpError(`Field '${unsupportedField}' cannot be changed`);
+  }
+
+  if (status === undefined) {
+    throw createHttpError("Request status is required");
+  }
+
+  if (!["APPROVED", "REJECTED"].includes(status)) {
+    throw createHttpError("Invalid request status");
+  }
+
+  if (remarks !== undefined && typeof remarks !== "string") {
+    throw createHttpError("Remarks must be a string");
+  }
+
   const request = await Request.findById(requestId);
 
   if (!request) {
@@ -131,12 +241,6 @@ const updateRequestStatus = async (
   }
 
   checkPendingStatus(request);
-
-  if (!["APPROVED", "REJECTED"].includes(status)) {
-    const error = new Error("Invalid request status");
-    error.statusCode = 400;
-    throw error;
-  }
 
   if (status === "REJECTED" && !remarks?.trim()) {
     const error = new Error(

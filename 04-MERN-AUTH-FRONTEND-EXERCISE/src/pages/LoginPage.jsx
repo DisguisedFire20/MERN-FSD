@@ -15,12 +15,13 @@ const LoginPage = () => {
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const { login } = useAuth();
+  const { login, sessionExpiredMessage } = useAuth();
 
   const navigate = useNavigate();
   const location = useLocation();
 
-  const successMessage = location.state?.message || "";
+  const successMessage =
+    location.state?.message || sessionExpiredMessage;
 
   const handleChange = (event) => {
     const { name, value } = event.target;

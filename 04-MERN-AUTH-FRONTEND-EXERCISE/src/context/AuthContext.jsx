@@ -3,10 +3,11 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 
 import {
   registerUser,
@@ -22,21 +23,22 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState("loading");
+  const [sessionExpiredMessage, setSessionExpiredMessage] = useState("");
 
   const navigate = useNavigate();
+  const location = useLocation();
+  const locationRef = useRef(location);
+
+  useEffect(() => {
+    locationRef.current = location;
+  }, [location]);
 
   // Restore the login session when the application starts.
   useEffect(() => {
     const handleUnauthorized = () => {
+      setSessionExpiredMessage("Session expired. Please log in again.");
       setUser(null);
       setStatus("guest");
-
-      navigate("/login", {
-        replace: true,
-        state: {
-          message: "Session expired. Please log in again.",
-        },
-      });
     };
 
     setUnauthorizedHandler(handleUnauthorized);
@@ -59,6 +61,13 @@ export const AuthProvider = ({ children }) => {
       } catch (error) {
         setUser(null);
         setStatus("guest");
+
+        if (
+          error.response?.status === 401 &&
+          ["/dashboard", "/requests"].includes(locationRef.current.pathname)
+        ) {
+          setSessionExpiredMessage("Session expired. Please log in again.");
+        }
       }
     };
 
@@ -89,6 +98,7 @@ export const AuthProvider = ({ children }) => {
 
     setUser(loggedInUser);
     setStatus("authenticated");
+    setSessionExpiredMessage("");
 
     return loggedInUser;
   };
@@ -131,6 +141,7 @@ export const AuthProvider = ({ children }) => {
   const value = {
     user,
     status,
+    sessionExpiredMessage,
     register,
     login,
     logout,
