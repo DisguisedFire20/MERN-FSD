@@ -81,6 +81,7 @@ const deleteUser = async (req, res, next) => {
         email: result.deletedUser.email,
       },
       deletedRequestCount: result.deletedRequestCount,
+      deletedRequests: result.deletedRequests,
     });
   } catch (error) {
     next(error);

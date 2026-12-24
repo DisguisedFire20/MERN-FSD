@@ -5,6 +5,9 @@ const mongoose = require("mongoose");
 mongoose.set("bufferCommands", false);
 
 const requestService = require("../service/requestServices");
+const Request = require("../model/Request");
+const userController = require("../controller/userController");
+const userService = require("../service/userServices");
 
 const userId = "507f1f77bcf86cd799439011";
 const requestId = "507f1f77bcf86cd799439012";
@@ -44,6 +47,32 @@ test("create requires every loan request field", async () => {
   );
 });
 
+test("create ignores client-supplied owner and review fields", async () => {
+  const originalCreate = Request.create;
+  let created;
+  Request.create = async (document) => {
+    created = document;
+    return document;
+  };
+
+  try {
+    await requestService.createRequest(userId, {
+      ...validRequest,
+      user: "507f1f77bcf86cd799439099",
+      status: "APPROVED",
+      reviewedBy: "507f1f77bcf86cd799439098",
+    });
+  } finally {
+    Request.create = originalCreate;
+  }
+
+  assert.deepEqual(created, {
+    user: userId,
+    ...validRequest,
+    status: "PENDING",
+  });
+});
+
 test("update rejects empty, protected, and invalid fields", async () => {
   const invalidUpdates = [
     {},
@@ -57,6 +86,62 @@ test("update rejects empty, protected, and invalid fields", async () => {
       requestService.updateRequest(requestId, userId, update)
     );
   }
+});
+
+test("editing another user's request is forbidden", async () => {
+  const originalFindById = Request.findById;
+  Request.findById = async () => ({
+    user: { toString: () => "507f1f77bcf86cd799439099" },
+  });
+
+  try {
+    await assert.rejects(
+      requestService.updateRequest(requestId, userId, { amount: 20000 }),
+      (error) => error.statusCode === 403
+    );
+  } finally {
+    Request.findById = originalFindById;
+  }
+});
+
+test("delete response includes the deleted request count", async () => {
+  const originalDeleteUser = userService.deleteUser;
+  let responseBody;
+  const response = {
+    statusCode: undefined,
+    status(statusCode) {
+      this.statusCode = statusCode;
+      return this;
+    },
+    json(body) {
+      responseBody = body;
+      return this;
+    },
+  };
+  userService.deleteUser = async () => ({
+    deletedUser: {
+      _id: "507f1f77bcf86cd799439099",
+      name: "User A",
+      email: "user-a@example.com",
+    },
+    deletedRequestCount: 2,
+    deletedRequests: 2,
+  });
+
+  try {
+    await userController.deleteUser(
+      { params: { id: "507f1f77bcf86cd799439099" } },
+      response,
+      (error) => {
+        throw error;
+      }
+    );
+  } finally {
+    userService.deleteUser = originalDeleteUser;
+  }
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(responseBody.deletedRequests, 2);
 });
 
 test("request lookup rejects malformed identifiers", async () => {

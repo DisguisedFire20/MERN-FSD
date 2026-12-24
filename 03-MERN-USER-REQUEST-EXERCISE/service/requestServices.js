@@ -15,14 +15,18 @@ const createHttpError = (message, statusCode = 400) => {
   return error;
 };
 
-const validateRequestBody = (body, { partial = false } = {}) => {
+const validateRequestBody = (
+  body,
+  { partial = false, ignoredFields = [] } = {}
+) => {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     throw createHttpError("Request body must be an object");
   }
 
   const fields = Object.keys(body);
   const unsupportedField = fields.find(
-    (field) => !editableFields.includes(field)
+    (field) =>
+      !editableFields.includes(field) && !ignoredFields.includes(field)
   );
 
   if (unsupportedField) {
@@ -93,7 +97,9 @@ const validateRequestId = (requestId) => {
 
 // CREATE A NEW LOAN REQUEST
 const createRequest = async (userId, requestData) => {
-  validateRequestBody(requestData);
+  validateRequestBody(requestData, {
+    ignoredFields: ["user", "status", "reviewedBy"],
+  });
   const { loanType, amount, tenureMonths, purpose } = requestData;
 
   const request = await Request.create({
@@ -145,15 +151,16 @@ const getRequestById = async (requestId) => {
 // GET REQUEST BELONGING TO A PARTICULAR USER
 const getUserRequest = async (requestId, userId) => {
   validateRequestId(requestId);
-  const request = await Request.findOne({
-    _id: requestId,
-    user: userId,
-  });
+  const request = await Request.findById(requestId);
 
   if (!request) {
     const error = new Error("Loan request not found");
     error.statusCode = 404;
     throw error;
+  }
+
+  if (request.user.toString() !== userId.toString()) {
+    throw createHttpError("You are not allowed to modify this request", 403);
   }
 
   return request;

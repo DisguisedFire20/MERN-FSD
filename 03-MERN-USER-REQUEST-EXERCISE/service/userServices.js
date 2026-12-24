@@ -112,6 +112,7 @@ const deleteUser = async (id) => {
   return {
     deletedUser: user,
     deletedRequestCount: result.deletedCount,
+    deletedRequests: result.deletedCount,
   };
 };
 

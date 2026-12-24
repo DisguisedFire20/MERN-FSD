@@ -5,5 +5,5 @@ export function NotFoundPage() {
 }
 
 export function NotAllowedPage() {
-  return <section className="not-found"><span className="eyebrow">ACCESS RESTRICTED</span><h1>You don’t have access to this page.</h1><p>This action is not available for your account role.</p><Link className="button primary" to="/requests">Back to requests</Link></section>;
+  return <section className="not-found"><span className="eyebrow">ACCESS RESTRICTED</span><h1>Not allowed</h1><p>This action is not available for your account role.</p><Link className="button primary" to="/requests">Back to requests</Link></section>;
 }
